@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "avoi-iv-attestation-1.0",
+  "title": "AVOI independent validation - independence attestation (template)",
+  "description": "Completed by the data provider. iv_adapter.check_attestation refuses independent mode unless purpose = independent_validation and I1..I6 are each attested true WITH a non-empty evidence description. Criteria text: PROTOCOL_FROZEN.json data_requirements.independence_criteria.",
+  "type": "object",
+  "required": ["schema_version", "purpose", "provider_role", "signed_utc", "criteria"],
+  "properties": {
+    "schema_version": {"const": "avoi-iv-attestation-1.0"},
+    "purpose": {"enum": ["independent_validation", "adapter_conformance"]},
+    "provider_role": {"type": "string"},
+    "signed_utc": {"type": "string"},
+    "criteria": {
+      "type": "object",
+      "required": ["I1", "I2", "I3", "I4", "I5", "I6"],
+      "additionalProperties": {
+        "type": "object",
+        "required": ["attested_true", "evidence"],
+        "properties": {"attested_true": {"type": "boolean"}, "evidence": {"type": "string", "minLength": 1}}
+      }
+    }
+  },
+  "template": {
+    "schema_version": "avoi-iv-attestation-1.0",
+    "purpose": "independent_validation",
+    "provider_role": "<role of the signatory at the data provider>",
+    "signed_utc": "<ISO-8601>",
+    "criteria": {
+      "I1": {"attested_true": false, "evidence": "<states were not produced by the AVOI scenario generator or any variation of it>"},
+      "I2": {"attested_true": false, "evidence": "<states arise from real operation / were configured by a party other than the AVOI authors without access to AVOI outputs>"},
+      "I3": {"attested_true": false, "evidence": "<who verified Y, independence from authors and collectors, method not using AVOI collector outputs>"},
+      "I4": {"attested_true": false, "evidence": "<per-episode verification records: role, method, date, whole-population coverage, workpaper references>"},
+      "I5": {"attested_true": false, "evidence": "<collector code hash and the date it was frozen, before label unsealing>"},
+      "I6": {"attested_true": false, "evidence": "<definition of group_id as a separately administered organisational unit>"}
+    }
+  }
+}

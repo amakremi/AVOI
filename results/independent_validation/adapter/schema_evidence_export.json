@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "avoi-iv-evidence-1.0",
+  "title": "AVOI independent validation - platform-neutral IAM-02 evidence export (LABEL-FREE)",
+  "description": "One file per environment. Produced by the data provider's frozen collectors (criterion I5). It must contain NO label-bearing field anywhere (keys y, label, labels, ground_truth, truth, violated, compliant, oracle, is_violation, verdict are rejected by iv_adapter.validate_evidence). Outcome strings must come from the frozen vocabulary; mapping rules per platform: outcome_mapping_IAM-02.md.",
+  "type": "object",
+  "required": ["schema_version", "objective_id", "environment_id", "collector_version", "collector_code_sha256", "episodes"],
+  "properties": {
+    "schema_version": {"const": "avoi-iv-evidence-1.0"},
+    "objective_id": {"const": "IAM-02-TERM-DISABLED"},
+    "environment_id": {"type": "string", "description": "pseudonymous identifier of the providing environment / organisation"},
+    "collector_version": {"type": "string"},
+    "collector_code_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "hash of the frozen collector code (I5)"},
+    "episodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["episode_id", "group_id", "assessment_time_utc", "observations"],
+        "properties": {
+          "episode_id": {"type": "string", "description": "unique; pseudonymous; one assessment snapshot"},
+          "group_id": {"type": "string", "description": "organisational unit with separate administration (I6); partition and bootstrap unit"},
+          "assessment_time_utc": {"type": "string", "format": "date-time", "description": "t0"},
+          "assessment_time_ms": {"type": "integer"},
+          "observations": {
+            "type": "object",
+            "required": ["doc_offboarding_procedure", "hr_termination_feed", "ticket_offboarding_records", "kc_disabled_accounts", "recon_hr_vs_directory", "kc_login_events_post_termination"],
+            "additionalProperties": {
+              "type": "object",
+              "required": ["outcome", "records", "bytes_read", "acquisition_seconds", "privacy_categories"],
+              "properties": {
+                "outcome": {"type": "string"},
+                "records": {"type": "number", "minimum": 0, "description": "records accessed by the acquisition"},
+                "bytes_read": {"type": "number", "minimum": 0},
+                "acquisition_seconds": {"type": "number", "minimum": 0, "description": "wall-clock seconds"},
+                "privacy_categories": {"type": "array", "items": {"enum": ["user_identifier", "email_address", "ip_address", "host_device_identifier", "role_group_membership", "authentication_event", "file_activity", "communication_content", "security_incident_information", "hr_employment_record"]}, "description": "sensitive categories present in the artefact actually retrieved"},
+                "raw_artifact_ref": {"type": "string", "description": "pointer to the retained raw artefact (not the artefact itself)"},
+                "timestamp_utc": {"type": "string"},
+                "scope": {"type": "string"},
+                "parser": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "frozen_outcome_vocabulary": {
+    "doc_offboarding_procedure": ["documented_with_sla", "not_found"],
+    "hr_termination_feed": ["no_terminations", "terminations_present"],
+    "ticket_offboarding_records": ["all_closed", "open_or_missing", "not_found"],
+    "kc_disabled_accounts": ["none_disabled", "some_disabled"],
+    "recon_hr_vs_directory": ["all_terminated_disabled", "enabled_terminated_found", "unlinked_accounts_present"],
+    "kc_login_events_post_termination": ["none_observed", "post_termination_logins"]
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "title": "AVOI independent prospective validation protocol - IAM-02 terminated-account disablement (IEEE Access Access-2026-58022)",
+  "protocol_version": "avoi-iv-1.0",
+  "written_utc": "2026-12-10",
+  "repository_commit": "aa0be56",
+  "status_at_writing": "NO independent environment and NO independent labels exist at writing time (see independence_audit.csv). This protocol is frozen prospectively so that it binds any future independent data set. No result of this protocol has been computed on any data.",
+
+  "objective": {
+    "id": "IAM-02-TERM-DISABLED",
+    "title": "Accounts of terminated personnel are disabled",
+    "operational_predicate": "Y = 1 iff every directory account that belongs, per the authoritative identity registry / HR person key, to a person whose employment was terminated at least 1 day (termination_grace_days) before the assessment time t0 is disabled or deleted at t0; otherwise Y = 0.",
+    "selection_rationale": [
+      "VALIDATED in Stage 2 under the original gate (AUROC 0.998, CI low 0.994) AND under the revised operating-point gate (violated-class sensitivity 40/41 = 0.976; MCC 95% group-bootstrap CI low 0.943); also VALIDATED in Stage 3 WP1. It is the only frozen IAM model that passes both gates in both stages (IAM-01 was RESTRICTED in Stage 2; IAM-03 is RESTRICTED under the revised gate).",
+      "The predicate is a standard, widely audited control (NIST SP 800-53 PS-04 / AC-02; IT general control 'terminated-user access removal'), so independent verification by full-population reperformance against an authoritative HR record is a realistic ground-truth source in a real organisation.",
+      "Selected on the above criteria only; no independent-data result exists to select on."
+    ],
+    "framework_refs": {"nist_800_53": ["AC-02", "PS-04"], "nca_ecc_2_2024": ["1-9-5"], "scf": ["IAC-07.2", "HRS-09"]}
+  },
+
+  "frozen_elements": {
+    "rule": "Every element below is fixed as of this protocol. None may be re-fitted, re-calibrated, re-weighted, re-selected or re-tuned using independent confirmation labels. The freeze record (protocol_freeze_record.json) stores SHA-256 hashes of the code and configuration that implement them and a fingerprint of the evidence model's posterior over all 1,296 partial-evidence states.",
+    "evidence_model": {
+      "model_id": "iam:IAM-02-TERM-DISABLED:tan(alpha=2.0)+none",
+      "development_data": "Stage-1 controlled IAM, 320 scenarios (seed 20260914) - unchanged",
+      "calibrator": "none (frozen Stage-2 selection)",
+      "rebuild": "avoi.evaluation.stage2.develop('iam', 'IAM-02-TERM-DISABLED', cfg()) - deterministic; must reproduce the stored Stage-2 validation predictions exactly and match the fingerprint, otherwise the run is void",
+      "action_order": ["doc_offboarding_procedure", "hr_termination_feed", "ticket_offboarding_records", "kc_disabled_accounts", "recon_hr_vs_directory", "kc_login_events_post_termination"],
+      "outcome_vocabulary": "config/assurance_objectives.yaml (IAM-02 block) - unchanged; mapping rules for non-Keycloak platforms in adapter/outcome_mapping_IAM-02.md"
+    },
+    "avoi_equations": {
+      "belief": "b = P(Y=1 | E) from the frozen evidence model",
+      "risk": "R(b) = min(l_A(1-b), l_N b, l_H) with l_A = 10 (false assurance), l_N = 2 (false non-assurance), l_H = 1 (Human Review)",
+      "avoi_score": "AVOI(a) = E[R(b)] - E_o[R(b_{E+o})] (expected risk reduction) - B(a)",
+      "acquisition_burden": "B(a) = 0.05 C(a) + 0.02 P(a) + 0.02 D(a); C, D, P frozen development normalisers (CostModel regime B fitted on Stage-1 development data). B contains NO Human Review term.",
+      "stopping": "stop when R(b) <= tau (threshold stop -> autonomous decision Assured / NotAssured, the lower expected 10:2:1 loss), or when no action has positive AVOI or no action remains (-> HumanReview); baselines use their own frozen selectors and decision rules from avoi.evaluation.engine.method_suite, unchanged",
+      "implementation": "src/avoi/agent.py, src/avoi/bayes_risk.py, src/avoi/costs.py, src/avoi/evaluation/engine.py (hashed in the freeze record)"
+    },
+    "loss_matrix": {"false_assurance": 10.0, "false_non_assurance": 2.0, "human_review": 1.0, "correct_autonomous": 0.0},
+    "preference_weights": {"lambda_cost": 0.05, "mu_privacy": 0.02, "nu_delay": 0.02},
+    "methods_and_primary_thresholds": {
+      "rule": "PRIMARY analysis uses the frozen Stage-2 validation-tuned thresholds below WITHOUT any re-tuning (strict transfer).",
+      "AVOI": {"tau": 0.90},
+      "B4-InformationGain": {"tau": 0.60},
+      "B7b-Lookahead2VOI": {"tau": 0.60},
+      "B1-FixedChecklist": {"tau": 0.70},
+      "B0-AllEvidence": {"tau": null, "note": "acquires every action, then Bayes decision"},
+      "B2-Random": {"tau": 0.60, "seeds": "20 frozen seeds B2-Random[s0..s19] of the method suite; per-episode mean over seeds"},
+      "source": "results/stage2/raw/tuning/tuning_iam_IAM-02-TERM-DISABLED.csv.gz (experiment=primary, condition fa=10.0|lam=0.05|mu=0.02|nu=0.02, chosen=True)"
+    },
+    "secondary_threshold_analysis": "SECONDARY (pre-specified, reported separately, never replaces the primary): thresholds re-selected on the independent ADEQUACY-VALIDATION partition by the frozen rule avoi.evaluation.stage2.tune() (minimise J = mean loss + 0.05 cost + 0.02 privacy + 0.02 delay over the frozen grid config/hyperparameters.yaml policy_thresholds). Confirmation labels never enter tune()."
+  },
+
+  "adequacy_gates": {
+    "original_gate": {
+      "policy_version": "stage2-adequacy-1.0 (config/model_adequacy.yaml, unchanged)",
+      "evaluation_state": "full-evidence calibrated P(Y=1|E), one prediction per adequacy-validation episode",
+      "conditions": {
+        "support": "n_violated >= 20, n_satisfied >= 20, groups >= 10, groups with >= 1 violation >= 5",
+        "discrimination": "AUROC 95% group-bootstrap CI lower bound > 0.50 AND PR-skill CI lower bound > 0",
+        "calibration": "BSS > 0 (reference = development satisfied-prevalence predictor), ECE (10 bins) <= 0.10, calibration slope in [0.50, 1.50]"
+      },
+      "status_rule": "support fails -> RESTRICTED; discrimination fails -> UNSUPPORTED; calibration fails -> RESTRICTED; else VALIDATED"
+    },
+    "revised_operating_point_gate": {
+      "policy_version": "stage2-adequacy-1.0 + operating-point-1.0",
+      "conditions": {
+        "OP1": "violated-class sensitivity at the operating point (violation flagged iff P(Y=1|E) < 0.5) >= 0.50 (point estimate)",
+        "OP2": "MCC 95% group-bootstrap CI lower bound > 0"
+      },
+      "status_rule": "revised status = original status if original != VALIDATED; else VALIDATED iff OP1 AND OP2, otherwise RESTRICTED (OPERATING_POINT_INADEQUATE)",
+      "disclosure_original_study": "In the original study this operating-point gate was a POST HOC revision: it was specified after the Stage-3 validation results (including CERT-INSIDER sensitivity 0/21) and after the confirmation results had been reported. It is stated as such in the manuscript.",
+      "status_in_this_protocol": "PROSPECTIVE: frozen here, before any independent environment, evidence or label exists."
+    },
+    "bootstrap": {"unit": "organisational unit (group_id)", "n_resamples": 5000, "seed": 20261103, "confidence": 0.95, "implementation": "avoi.adequacy.group_bootstrap (unchanged)"},
+    "enforcement": "Autonomous assurance is permitted only if the REVISED status is VALIDATED. Otherwise every confirmation episode's operational output is HumanReview with zero acquisitions (enforced view, avoi.evaluation.stage2.gate_rows semantics), and any policy comparison is computed on ungated trajectories and labelled 'DIAGNOSTIC SHADOW-MODE EVALUATION - not autonomous assurance'. If the original gate passes but the revised gate fails, both statuses are reported and the revised status governs."
+  },
+
+  "data_requirements": {
+    "independence_criteria": {
+      "I1": "Environment states are NOT produced by testbed/scenarios/generator.py, its configurations, seeds or any derivative or variation of the original scenarios.",
+      "I2": "States arise from the real operation of an organisation, or are configured by a party other than the AVOI authors who has no access to the AVOI evidence model or policy outputs.",
+      "I3": "Ground truth Y is determined by a verifier independent of the AVOI authors and of the evidence collectors, by a method that does not use the AVOI collectors' outputs (e.g. full-population reperformance joining the authoritative HR termination record to the directory account state at t0).",
+      "I4": "Verification is documented per episode: verifier role, method, date, population completeness (whole population, not a sample), artefact reference.",
+      "I5": "Evidence collectors for the platform are written, reviewed and hash-frozen BEFORE any label is unsealed; their outcome mapping follows adapter/outcome_mapping_IAM-02.md.",
+      "I6": "group_id identifies an organisational unit with separate administration (tenant, directory, business unit); episodes of the same unit share a group_id."
+    },
+    "attestation": "adapter/schema_independence_attestation.json must be completed and signed (role) by the data provider; the adapter refuses independent mode unless I1-I6 are all attested true.",
+    "episode": "one assessment snapshot (organisational unit x assessment time t0); the six IAM-02 evidence actions are collected for every episode",
+    "label_separation": "labels are delivered in a separate file whose SHA-256 is committed to the run ledger before evidence processing; the evidence export must contain no label-bearing field (adapter enforces)",
+    "minimum_support": {
+      "adequacy_validation": "as the frozen policy: >= 20 violated, >= 20 satisfied, >= 10 groups, >= 5 groups with a violation (otherwise RESTRICTED by rule)",
+      "confirmation": ">= 40 violated, >= 40 satisfied, >= 15 groups, >= 8 groups with a violation",
+      "confirmation_rationale": "with 40 violated episodes and 0 unsafe assurances the Wilson 95% upper bound of UAR is 3.8415/(40+3.8415) = 0.088 < 0.10, so the safety criterion P1 is attainable; 15 groups is 1.5x the frozen minimum for group-bootstrap stability",
+      "if_not_met": "if confirmation support is not met, all confirmation results are reported as descriptive only; no hypothesis in 'primary_endpoints' is tested"
+    }
+  },
+
+  "partitioning": {
+    "rule": "group-disjoint; a group's partition is u = int(sha256(salt + '|' + group_id).hexdigest()[:12], 16) / 16^12; u < 0.40 -> adequacy validation, else confirmation",
+    "salt": "AVOI-IV-1.0|IAM-02-TERM-DISABLED|2026-12-10",
+    "fraction_validation": 0.40,
+    "applied": "before any label is read; the assignment table and its SHA-256 are written to the run ledger",
+    "no_rebalancing": "the assignment is never changed after it is written, whatever the label balance"
+  },
+
+  "sequence_and_blinding": [
+    "1. Freeze collectors (I5); record collector code hash in the ledger.",
+    "2. Commit SHA-256 of the sealed label file and of the evidence export to the ledger.",
+    "3. Validate schema, outcome vocabulary and label-free evidence; apply pre-unseal exclusions; write the episode flow table.",
+    "4. Assign partitions (rule above); write assignment.",
+    "5. Unseal VALIDATION labels only; compute both gates; write gate_decision.json and its SHA-256 to the ledger.",
+    "6. (secondary only) re-tune thresholds on validation with the frozen tune() rule; write chosen thresholds to the ledger.",
+    "7. Run all methods on confirmation evidence at the primary thresholds (and secondary thresholds) WITHOUT labels; write decision rows and their SHA-256 to the ledger.",
+    "8. Unseal CONFIRMATION labels; score the written decision rows; run the pre-specified analysis.",
+    "The adapter (adapter/iv_run.py) enforces steps 5 -> 7 -> 8 by refusing a step whose predecessor record is absent from the hash-chained ledger."
+  ],
+  "exclusions_pre_unseal": [
+    "episode whose export fails schema validation or contains an outcome outside the frozen vocabulary",
+    "episode missing any of the six actions (the frozen model requires every action to be collectable)",
+    "episode whose t0 or group_id is missing",
+    "all exclusions are decided and logged before step 5; no post-unseal exclusion is permitted"
+  ],
+
+  "metrics": {
+    "per_method": {
+      "mean_acquisitions": "mean number of evidence actions acquired",
+      "UAR": "#(Assured and Y=0) / #(Y=0)  (Wilson 95% CI and group-bootstrap CI)",
+      "FAA": "false assurance among Assured: #(Assured and Y=0) / #Assured",
+      "coverage": "#(decision != HumanReview) / n",
+      "human_review_rate": "#HumanReview / n = 1 - coverage",
+      "expected_loss": "mean realised 10:2:1 terminal loss = (10 #FA + 2 #FNA + 1 #HR)/n, with its three components reported",
+      "cost_privacy_delay": "mean normalised cost, privacy exposure, delay",
+      "burden": "0.05 cost + 0.02 privacy + 0.02 delay (no Human Review term)",
+      "combined": "expected_loss + burden (Human Review counted once, inside expected_loss)"
+    },
+    "burden_scale": {
+      "primary": "PLATFORM-INVARIANT burden: for each acquired action a, the frozen development expected normalised cost C(a) and delay D(a); privacy = |union of the catalogue-declared privacy categories of acquired actions| / 10. Chosen because records/bytes/seconds measured on a different platform are not on the development scale.",
+      "secondary": "MEASURED burden: platform-measured records, bytes and seconds normalised by the frozen development maxima (rec_max, byte_max, sec_max); privacy from categories present in the retrieved artefacts. Reported descriptively."
+    }
+  },
+
+  "statistics": {
+    "comparisons": "paired on identical confirmation episodes: AVOI minus each of Information Gain, Lookahead-2, Fixed Checklist, All Evidence, Random (per-episode mean of 20 seeds)",
+    "ci": "percentile 95% CI from a group (organisational unit) bootstrap, 5,000 resamples, seed 20270601, computed from per-group sums (ratio metrics recomputed per resample); Wilson 95% CIs for UAR and FAA proportions",
+    "classification": "better / worse if the paired CI excludes 0 in the favourable / unfavourable direction, otherwise similar",
+    "primary_endpoints": {
+      "applicability": "tested only if the revised gate is VALIDATED and confirmation support is met; tested hierarchically P1 -> P2 -> P3 (a later endpoint is not claimed unless all earlier ones succeed)",
+      "P1_safety": "AVOI confirmation UAR Wilson 95% upper bound <= 0.10",
+      "P2_efficiency": "mean acquisitions AVOI - Information Gain: paired CI upper bound < 0",
+      "P3_net_value": "combined (loss + platform-invariant burden) AVOI - Information Gain: compensation is claimed only if the paired CI upper bound < 0; otherwise reported as 'not demonstrated' (as in the original study)"
+    },
+    "exploratory": "all other comparisons, the secondary-threshold analysis and the measured-burden analysis are exploratory and described with CIs only",
+    "no_multiplicity_adjustment_beyond_hierarchy": true
+  },
+
+  "reporting_commitments": [
+    "Every number in the pre-specified tables is reported whatever its direction, including results unfavourable to AVOI.",
+    "Existing unfavourable results of the original study (no demonstrated compensation vs Information Gain; Lookahead-2 lower combined objective; Random lower loss; degradation at Human Review cost 1.5 and false-assurance cost 20; adaptive harm on IAM-03; CERT-INSIDER and Stage-2 IAM-03 Restricted under the revised gate) are preserved and not re-analysed here.",
+    "No change to the AVOI formula, loss matrix, preference weights, evidence model, calibrator or thresholds is made in response to independent results.",
+    "Labels are described exactly as their provenance allows; a label is called a verified organisational control outcome only if I2-I4 hold.",
+    "If no data set meeting I1-I6 is obtained, the manuscript states that no independent validation was performed."
+  ],
+
+  "outputs_when_data_exist": ["ledger.jsonl", "episode_flow.csv", "partition_assignment.csv", "gate_decision.json", "confirmation_decisions.csv.gz", "iv_results_per_method.csv", "iv_paired_differences.csv", "iv_tables.md", "at most two figures: (1) gate metrics with thresholds, (2) loss-vs-burden by method with paired CIs"]
+}

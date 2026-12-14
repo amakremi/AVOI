@@ -1,0 +1,52 @@
+{
+  "title": "AVOI reviewer-revision protocol (IEEE Access Access-2026-58022)",
+  "written_utc": "2026-12-09",
+  "written_before": "any reviewer-revision metric was computed (only the reuse audit and an artifact hash snapshot existed)",
+  "repository_commit": "aa0be56",
+  "original_artifacts_hash_snapshot": "results/reviewer_revision/pre_revision_artifact_hashes.json",
+  "principles": [
+    "No dataset regeneration, no new scenarios, no new experiments, no change to the AVOI equation, loss model, evidence models or frozen adequacy decisions.",
+    "Original (frozen) results are preserved unchanged and reported side by side with revised results.",
+    "Confirmation labels are never used to choose any threshold, criterion or parameter level. All thresholds (tau) are re-tuned only on the adequacy-validation partition, as in the original protocol.",
+    "Human Review loss enters only through the terminal decision loss (10:2:1); acquisition burden contains cost, privacy and delay only. Combined objective = decision loss + burden (identical to the frozen tuning objective J)."
+  ],
+  "E1_operating_point_gate": {
+    "policy_version": "stage2-adequacy-1.0 + operating-point-1.0",
+    "evaluation_partition": "adequacy-validation partition of each model (same partition as the original gate)",
+    "evaluation_state": "full-evidence calibrated posterior P(Y=1|E) (same as config/model_adequacy.yaml evaluation_state)",
+    "operating_point": "violation flagged (NotAssured) iff P(Y=1|E) < 0.5; this equals the NotAssured region of the frozen 10:2:1 Bayes rule (2b <= min(10(1-b),1) <=> b <= 0.5) and the definition already used by avoi.adequacy.point_metrics",
+    "conditions_added": {
+      "OP1_violation_sensitivity": "violated-class sensitivity (point estimate) >= 0.50, i.e. the operating point autonomously identifies at least half of the validation violations (the 'minimum violation sensitivity' form proposed in the submitted manuscript, Section Future Work)",
+      "OP2_operating_point_discrimination": "MCC 95% group-bootstrap CI lower bound > 0 (null-beating test at the operating point, mirroring the original AUROC CI lower bound > 0.5 rule)"
+    },
+    "status_rule": "revised status = original status if original status != VALIDATED; otherwise VALIDATED iff OP1 and OP2 hold, else RESTRICTED (reason OPERATING_POINT_INADEQUATE). Restricted models release no autonomous decision (enforced behaviour unchanged).",
+    "reported_not_gated": ["specificity", "balanced accuracy (+CI where per-episode predictions exist)", "Wilson 95% CIs and event counts for sensitivity/specificity", "full-evidence 3-way Bayes UAR/FAA/coverage on validation (where predictions exist)", "AVOI validation UAR/coverage at tuned tau (where tuning tables exist)", "CERT confirmation UAR/FAA (descriptive only)"],
+    "robustness_variants_reported": {"OP1_threshold": [0.3, 0.5, 0.7], "OP2_threshold": ["MCC CI lower > 0", "MCC CI lower > 0.2", "balanced-accuracy CI lower > 0.5 instead of MCC"]},
+    "disclosure": "These criteria were specified after the Stage-3 validation results (including CERT-INSIDER sensitivity 0/21) were known and after the confirmation results were reported in the submitted manuscript. They are therefore a post hoc policy revision, not a prospective test. They do not use confirmation labels, and their thresholds are null-beating or the manuscript's own proposed form rather than values optimised on any outcome."
+  },
+  "E2_burden": {
+    "reference_sets": {"IAM": "Stage-2 confirmation, 4 VALIDATED objectives (IAM-02, IAM-03, IAM-04, IAM-06), 768 episodes, 24 families", "CERT": "Stage-3 WP2 confirmation, 458 episodes, 222 users"},
+    "weights": {"lambda_cost": 0.05, "mu_privacy": 0.02, "nu_delay": 0.02},
+    "burden_per_episode": "0.05*cost + 0.02*privacy + 0.02*delay (episode-level normalized cost, privacy exposure = privacy categories/10, normalized delay)",
+    "combined_per_episode": "realized 10:2:1 loss (includes Human Review = 1) + burden",
+    "statistics": "group bootstrap 5,000 resamples, seed 20261103, groups = scenario family (IAM) / release:user (CERT); paired differences on episodes matched by objective, episode_id, y, group",
+    "methods": ["AVOI", "B4-InformationGain", "B7b-Lookahead2VOI", "B1-FixedChecklist", "B0-AllEvidence", "B3-CheapestFirst", "B6-ConfidenceThreshold", "B5-GenericVOI", "B7-MyopicCostSensitiveVOI", "B2-Random (20 seeds, episode-averaged)"]
+  },
+  "E3_sensitivity": {
+    "design": "one factor at a time around the reference configuration; no Cartesian grid",
+    "reference": {"false_assurance": 10.0, "false_non_assurance": 2.0, "human_review": 1.0, "lambda_cost": 0.05, "mu_privacy": 0.02, "nu_delay": 0.02, "tau": "validation-tuned per method and objective"},
+    "levels": {"false_assurance": [5.0, 20.0], "human_review": [0.5, 1.5], "lambda_cost": [0.025, 0.10], "mu_privacy": [0.0, 0.10], "tau_shift_from_tuned": [-0.1, 0.1]},
+    "level_rationale": "x0.5 and x2 of the reference where possible; human_review 1.5 instead of 2.0 because l_H = l_FR = 2 removes the Human Review region entirely; mu levels are the existing Stage-2 sweep levels (0 and 0.10) bracketing 0.02",
+    "methods": ["AVOI", "B4-InformationGain", "B7b-Lookahead2VOI", "B1-FixedChecklist", "B0-AllEvidence"],
+    "scope": "Stage-2 IAM confirmation, 4 VALIDATED objectives (the reference set of the 42.6% claim)",
+    "tuning": "tau re-selected on the adequacy-validation partition by the frozen tune() rule under each varied loss/weights; confirmation labels only score",
+    "loss_reporting": "expected loss under the varied loss matrix (policy's own objective) AND under the reference 10:2:1 matrix",
+    "replay_verification": "the rebuilt evidence models must reproduce the stored validation predictions and the stored primary confirmation rows exactly; otherwise replay results are discarded",
+    "classification_rule": "AVOI vs comparator per metric: better / worse if the paired 95% group-bootstrap CI excludes 0 in the favourable / unfavourable direction, otherwise similar. tau-shift rows are descriptive only (aggregate curve counts, no paired CI)."
+  },
+  "E4_adaptive": {
+    "data": "Stage-3 WP1 fixed-horizon confirmation rows and traces (k=2,3); latent mechanism recomputed by testbed.scenarios.generator.branching_mechanisms(scenario_index, config/scenario_generator_stage3_conf.yaml) - a pure function, no scenario is generated",
+    "analysis": "descriptive paired differences by objective x k x mechanism and by first observed evidence outcome; evidence-set equality; decision-type transitions. No new confirmatory hypothesis tests; pooled pre-registered results preserved."
+  },
+  "seeds": {"bootstrap": 20261103, "n_resamples": 5000}
+}
