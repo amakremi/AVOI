@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "avoi-iv-labels-1.0",
+  "title": "AVOI independent validation - SEALED, independently verified IAM-02 labels",
+  "description": "Delivered separately from the evidence export; its SHA-256 is committed to the run ledger before any evidence is processed. The adapter reads validation labels only at the 'gate' step and confirmation labels only at the 'score' step. In independent mode every row must document the verification (criterion I4) and cover the whole in-scope population.",
+  "type": "object",
+  "required": ["schema_version", "objective_id", "labels"],
+  "properties": {
+    "schema_version": {"const": "avoi-iv-labels-1.0"},
+    "objective_id": {"const": "IAM-02-TERM-DISABLED"},
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["episode_id", "y", "verifier_role", "verification_method", "verified_utc", "population_complete", "evidence_ref"],
+        "properties": {
+          "episode_id": {"type": "string"},
+          "y": {"enum": [0, 1], "description": "1 = every account of every person terminated >= 1 day before t0 is disabled or deleted at t0; 0 = at least one such account is enabled"},
+          "verifier_role": {"type": "string", "description": "e.g. 'internal audit, ITGC team' or 'external auditor' - independent of the AVOI authors and of the collectors (I3)"},
+          "verification_method": {"type": "string", "description": "e.g. 'full-population reperformance: authoritative HR termination register joined to directory account state at t0 via the identity registry person key'"},
+          "verified_utc": {"type": "string"},
+          "population_complete": {"const": true, "description": "the whole in-scope population was evaluated (not a sample)"},
+          "evidence_ref": {"type": "string", "description": "reference to the verifier's workpaper / artefact (retained by the provider)"},
+          "n_terminated_in_scope": {"type": "integer", "minimum": 0},
+          "n_enabled_terminated_accounts": {"type": "integer", "minimum": 0}
+        }
+      }
+    }
+  }
+}
